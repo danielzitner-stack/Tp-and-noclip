@@ -1,0 +1,192 @@
+-- CLEAN GUI + PERFECT SMOOTH DRAGGING + GLOW SIGNATURE + TP + SAVE + NOCLIP
+
+local player = game.Players.LocalPlayer
+local UIS = game:GetService("UserInputService")
+local RS = game:GetService("RunService")
+local Tween = game:GetService("TweenService")
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Parent = game.CoreGui
+
+--------------------------------------------------------------------
+-- MAIN FRAME
+--------------------------------------------------------------------
+local Frame = Instance.new("Frame")
+Frame.Size = UDim2.new(0, 240, 0, 180)
+Frame.Position = UDim2.new(0.35, 0, 0.35, 0)
+Frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+Frame.Parent = ScreenGui
+
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(0, 18)
+UICorner.Parent = Frame
+
+local UIStroke = Instance.new("UIStroke")
+UIStroke.Thickness = 1.4
+UIStroke.Color = Color3.fromRGB(255, 255, 255)
+UIStroke.Transparency = 0.75
+UIStroke.Parent = Frame
+
+
+--------------------------------------------------------------------
+-- PERFECT SMOOTH DRAGGING (works everywhere on screen)
+--------------------------------------------------------------------
+local dragging = false
+local dragInput, dragStart, startPos
+
+local function update(input)
+    local delta = input.Position - dragStart
+    local goal = UDim2.new(
+        startPos.X.Scale,
+        startPos.X.Offset + delta.X,
+        startPos.Y.Scale,
+        startPos.Y.Offset + delta.Y
+    )
+
+    Tween:Create(Frame, TweenInfo.new(0.15, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+        Position = goal
+    }):Play()
+end
+
+Frame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPos = Frame.Position
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+Frame.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement then
+        dragInput = input
+    end
+end)
+
+RS.RenderStepped:Connect(function()
+    if dragging and dragInput then
+        update(dragInput)
+    end
+end)
+
+
+--------------------------------------------------------------------
+-- LAYOUT
+--------------------------------------------------------------------
+local UIListLayout = Instance.new("UIListLayout")
+UIListLayout.Padding = UDim.new(0, 10)
+UIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+UIListLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+UIListLayout.Parent = Frame
+
+local Padding = Instance.new("UIPadding")
+Padding.PaddingTop = UDim.new(0, 12)
+Padding.Parent = Frame
+
+--------------------------------------------------------------------
+-- BUTTON MAKER
+--------------------------------------------------------------------
+local function makeButton(text)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0, 200, 0, 36)
+    btn.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 18
+    btn.Text = text
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 12)
+    corner.Parent = btn
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(255, 255, 255)
+    stroke.Transparency = 0.7
+    stroke.Thickness = 1
+    stroke.Parent = btn
+
+    btn.Parent = Frame
+    return btn
+end
+
+--------------------------------------------------------------------
+-- BUTTONS (ordered)
+--------------------------------------------------------------------
+local tpBtn     = makeButton("Teleport")
+local saveBtn   = makeButton("Position Speichern")
+local noclipBtn = makeButton("Noclip: AUS")
+
+--------------------------------------------------------------------
+-- SIGNATURE WITH GLOW + SOFT PULSE
+--------------------------------------------------------------------
+local Signature = Instance.new("TextLabel")
+Signature.Size = UDim2.new(1, 0, 0, 22)
+Signature.Text = "Daniel576.r"
+Signature.BackgroundTransparency = 1
+Signature.TextColor3 = Color3.fromRGB(200, 200, 200)
+Signature.TextTransparency = 0.4
+Signature.Font = Enum.Font.GothamSemibold
+Signature.TextSize = 14
+Signature.Parent = Frame
+
+-- gentle glow animation loop
+task.spawn(function()
+    while true do
+        local tween1 = Tween:Create(Signature, TweenInfo.new(1.5, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+            TextTransparency = 0.15
+        })
+        local tween2 = Tween:Create(Signature, TweenInfo.new(1.5, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+            TextTransparency = 0.4
+        })
+        tween1:Play()
+        tween1.Completed:Wait()
+        tween2:Play()
+        tween2.Completed:Wait()
+        task.wait(math.random(1, 3))
+    end
+end)
+
+
+--------------------------------------------------------------------
+-- FUNCTIONALITY (TP, SAVE, NOCLIP)
+--------------------------------------------------------------------
+local savedPos = nil
+local noclipEnabled = false
+
+-- SAVE POS
+saveBtn.MouseButton1Click:Connect(function()
+    if player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+        savedPos = player.Character.HumanoidRootPart.CFrame
+        saveBtn.Text = "Gespeichert!"
+        task.wait(0.7)
+        saveBtn.Text = "Position Speichern"
+    end
+end)
+
+-- TP
+tpBtn.MouseButton1Click:Connect(function()
+    if savedPos and player.Character then
+        player.Character.HumanoidRootPart.CFrame = savedPos
+    end
+end)
+
+-- NOCLIP
+game:GetService("RunService").Stepped:Connect(function()
+    if noclipEnabled and player.Character then
+        for _, v in pairs(player.Character:GetChildren()) do
+            if v:IsA("BasePart") then
+                v.CanCollide = false
+            end
+        end
+    end
+end)
+
+noclipBtn.MouseButton1Click:Connect(function()
+    noclipEnabled = not noclipEnabled
+    noclipBtn.Text = noclipEnabled and "Noclip: AN" or "Noclip: AUS"
+end)
